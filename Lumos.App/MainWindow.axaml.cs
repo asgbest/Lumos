@@ -11,6 +11,10 @@ using System.Runtime.InteropServices;
 
 namespace Lumos.App;
 
+/// <summary>
+/// Головне вікно: стрічка фото, перегляд із масштабом і панелі правок. Код розбито на частини за темами
+/// (MainWindow.Masks, .Heal, .Library, .Panels…), тут — відкриття фото, рендер прев'ю, скасування й клавіші.
+/// </summary>
 public partial class MainWindow : Window
 {
     /// <summary>Довша сторона копії для редагування: повзунки рахуються по ній, повна роздільність — лише для експорту.</summary>

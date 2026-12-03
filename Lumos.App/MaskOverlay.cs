@@ -30,6 +30,7 @@ public sealed class MaskOverlay : Control
     private double _brushSize = 0.06, _brushFeather = 0.5, _brushFlow = 1;
     private bool _brushErase;
 
+    /// <summary>Яку ручку маски тягне миша: точки лінійної, центр, радіуси чи поворот радіальної, або пензель.</summary>
     private enum Drag { None, Point1, Point2, Move, RadiusX, RadiusY, Rotate, Paint }
     private Drag _drag;
     private Point _dragStart;

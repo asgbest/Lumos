@@ -40,6 +40,16 @@ public sealed class AiStylePanel : UserControl
         AcceptsReturn = false, FontSize = 12,
     };
     private readonly Button _suggest = new() { Content = "✨ Запропонувати", Classes = { "accent" }, IsDefault = true };
+    /// <summary>
+    /// Другий режим: без «🎓 Pro» і без ШІ-масок (вони ще в беті) — Gemini про них не знає й обробляє лише загальними
+    /// правками та лінійними й радіальними масками.
+    /// </summary>
+    private readonly Button _suggestBasic = new()
+    {
+        Content = "✨ Без ШІ-масок",
+        [ToolTip.TipProperty] = "Gemini пропонує варіанти лише загальними правками, лінійними й радіальними масками — " +
+                                "без ШІ-масок (небо, об'єкт, ландшафт) і без 🎓 Pro",
+    };
     private readonly TextBlock _status = new() { FontSize = 12, Foreground = Dim, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _results = new() { Spacing = 10 };
     private readonly AiWaiting _waiting = new();
@@ -160,7 +170,8 @@ public sealed class AiStylePanel : UserControl
 
         var keyToggle = new Button { Content = "🔑 Ключ", FontSize = 12 };
         keyToggle.Click += (_, _) => _keyPanel.IsVisible = !_keyPanel.IsVisible;
-        _suggest.Click += async (_, _) => await SuggestAsync();
+        _suggest.Click += async (_, _) => await SuggestAsync(aiMasks: true);
+        _suggestBasic.Click += async (_, _) => await SuggestAsync(aiMasks: false);
         var close = new Button { Content = "✕", FontSize = 12, Padding = new Thickness(8, 2), [ToolTip.TipProperty] = "Сховати панель (клавіша A)" };
         close.Click += (_, _) => CloseRequested?.Invoke();
         var clear = new Button
@@ -194,7 +205,7 @@ public sealed class AiStylePanel : UserControl
                         },
                         _keyPanel,
                         _wish,
-                        new WrapPanel { Orientation = Orientation.Horizontal, Children = { _suggest, keyToggle, _review, _pro },
+                        new WrapPanel { Orientation = Orientation.Horizontal, Children = { _suggest, _suggestBasic, keyToggle, _review, _pro },
                             ItemSpacing = 8, LineSpacing = 6 },
                         _status,
                         new TextBlock
@@ -247,6 +258,11 @@ public sealed class AiStylePanel : UserControl
         _status.Text = "🗑 Варіанти Gemini для цього фото видалено.";
     }
 
+    /// <summary>Режим «Без ШІ-масок»: якщо Gemini все ж поверне ШІ-маску (небо, об'єкт…), її відкидаємо.</summary>
+    private static List<AiSuggestion> WithoutAiMasks(List<AiSuggestion> suggestions, bool aiMasks) => aiMasks
+        ? suggestions
+        : suggestions.Select(s => s with { Masks = s.Masks.Where(m => AiMaskTypes.Of(m.Kind) is null).ToList() }).ToList();
+
     /// <summary>Обірвати запит (програму закривають).</summary>
     public void Cancel() => _cancel?.Cancel();
 
@@ -284,7 +300,8 @@ public sealed class AiStylePanel : UserControl
         }
     }
 
-    private async Task SuggestAsync()
+    /// <param name="aiMasks">false — «✨ Без ШІ-масок»: без Pro, і Gemini не дізнається про ШІ-маски.</param>
+    private async Task SuggestAsync(bool aiMasks)
     {
         SaveKey();
         string apiKey = AiStylist.ApiKey(SecretStore.Load(KeyName));
@@ -293,13 +310,14 @@ public sealed class AiStylePanel : UserControl
         _cancel = new CancellationTokenSource();
         var cancel = _cancel.Token;
         _suggest.IsEnabled = false;
+        _suggestBasic.IsEnabled = false;
         _status.Text = "👀 Gemini дивиться на фото…";
         _waiting.Start();
         var c = _context;
         string? wish = _wish.Text;
         try
         {
-            if (_pro.IsChecked == true)
+            if (aiMasks && _pro.IsChecked == true)
             {
                 var pro = await AiPro.RunAsync(apiKey, model, c.Photo, c.Path, c.Preview, c.Profile, c.Current, wish, Looks,
                     _review.IsChecked == true, s => _status.Text = s, cancel);
@@ -311,8 +329,11 @@ public sealed class AiStylePanel : UserControl
                 return;
             }
 
-            // ШІ-маски пропонуємо лише ті, чиї моделі вже є на комп'ютері (без завантажень посеред відповіді).
-            var aiKinds = AiMaskTypes.All.Where(t => AiModels.IsInstalled(t.Model)).Select(t => t.Kind).ToList();
+            // ШІ-маски пропонуємо лише ті, чиї моделі вже є на комп'ютері (без завантажень посеред відповіді);
+            // у режимі «Без ШІ-масок» — жодних.
+            var aiKinds = aiMasks
+                ? AiMaskTypes.All.Where(t => AiModels.IsInstalled(t.Model)).Select(t => t.Kind).ToList()
+                : [];
             string system = AiStylist.SystemInstruction(aiKinds, Looks);
             var (original, originalMetrics) = await Task.Run(() =>
             {
@@ -320,7 +341,7 @@ public sealed class AiStylePanel : UserControl
                 return (AiLooks.ToJpeg(bgra, w, h, AiStylist.ImageSide), LookMetrics.Measure(bgra, w, h));
             }, cancel);
             string answer = await AiStylist.AskGeminiAsync(apiKey, model, system, AiStylist.UserPrompt(c.Photo, c.Current, wish), original, cancel);
-            var suggestions = AiStylist.Parse(answer, c.Current, c.Path);
+            var suggestions = WithoutAiMasks(AiStylist.Parse(answer, c.Current, c.Path), aiMasks);
 
             if (_review.IsChecked == true)
             {
@@ -346,7 +367,7 @@ public sealed class AiStylePanel : UserControl
                         : $"🧐 У {flawed} з {renders.Count} варіантів ще є огріхи — Gemini виправляє вдруге…";
                     string refined = await AiStylist.AskGeminiAsync(apiKey, model, system,
                         AiStylist.RefineParts(original, originalMetrics, renders, wish), cancel);
-                    suggestions = AiStylist.Parse(refined, c.Current, c.Path);
+                    suggestions = WithoutAiMasks(AiStylist.Parse(refined, c.Current, c.Path), aiMasks);
                 }
             }
 
@@ -361,6 +382,7 @@ public sealed class AiStylePanel : UserControl
         {
             _waiting.Stop();
             _suggest.IsEnabled = true;
+            _suggestBasic.IsEnabled = true;
         }
     }
 

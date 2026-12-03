@@ -3,6 +3,7 @@ using Lumos.Core;
 
 namespace Lumos.App;
 
+/// <summary>Точка входу: переносить старі налаштування (з часів назви «Lumen»), налаштовує Avalonia й запускає застосунок.</summary>
 internal static class Program
 {
     [STAThread]

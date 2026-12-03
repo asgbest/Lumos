@@ -13,6 +13,7 @@ namespace Lumos.App;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>Режим піпетки: вибір кольору чи яскравості для маски за діапазоном.</summary>
     private enum RangePick { None, Color, Light }
 
     private const int MaxRangeColors = 5;

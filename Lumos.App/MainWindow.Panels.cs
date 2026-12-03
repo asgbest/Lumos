@@ -13,6 +13,7 @@ namespace Lumos.App;
 /// <summary>Права панель: секції з повзунками, крива, змішувач кольорів, колеса грейдування, обрізка.</summary>
 public partial class MainWindow
 {
+    /// <summary>Опис повзунка правки: підпис, межі, формат числа, як прочитати й записати значення в DevelopSettings.</summary>
     private sealed record Adjustment(
         string Label, double Min, double Max, string Format,
         Func<DevelopSettings, double> Get, Action<DevelopSettings, double> Set,

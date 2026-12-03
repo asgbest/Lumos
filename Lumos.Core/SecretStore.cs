@@ -40,6 +40,7 @@ public static class SecretStore
         File.WriteAllBytes(path, OperatingSystem.IsWindows() ? Protect(data) : data);
     }
 
+    /// <summary>Структура DATA_BLOB з Windows API (DPAPI): розмір і вказівник на байти, які шифрує або розшифровує система.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct Blob
     {

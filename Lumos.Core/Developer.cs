@@ -29,6 +29,10 @@ public sealed class RenderCache
     internal object? GpuBuffer;
 }
 
+/// <summary>
+/// Проявка на процесорі: з лінійного зображення й налаштувань (DevelopSettings) робить готову картинку —
+/// баланс білого, експозиція, тонова крива, HSL, колірне тонування, ефекти й маски. Відеокарта повторює ці самі кроки в GpuDeveloper.
+/// </summary>
 public static class Developer
 {
     internal const int LutSize = 16384;
@@ -158,6 +162,7 @@ public static class Developer
         return dst;
     }
 
+    /// <summary>Ключ кешу просторових ефектів: якщо ці налаштування не змінились, розмиття й різкість не перераховуються.</summary>
     private readonly record struct SpatialKey(LinearImage Source, float R, float G, float B,
         double Texture, double Clarity, double Dehaze, double SharpenAmount, double SharpenRadius, double SharpenDetail,
         double SharpenMasking, double NoiseReduction, double ColorNoiseReduction, double Scale, int FullLongSide);

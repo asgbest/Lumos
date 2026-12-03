@@ -17,6 +17,7 @@ public static class Inpainter
 {
     public const int Side = 512;
 
+    /// <summary>Результат ШІ-видалення: готова латка, чи рахувала відеокарта і скільки мілісекунд це тривало.</summary>
     public sealed record Result(HealSpot Spot, bool Gpu, long Milliseconds);
 
     /// <summary>

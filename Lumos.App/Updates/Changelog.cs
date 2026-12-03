@@ -9,6 +9,7 @@ namespace Lumos.App.Updates;
 /// </summary>
 public static class Changelog
 {
+    /// <summary>Розділ історії версій: номер версії, заголовок і пункти змін.</summary>
     public sealed record Entry(Version Version, string Title, List<string> Lines);
 
     public static List<Entry> Read(Assembly app)

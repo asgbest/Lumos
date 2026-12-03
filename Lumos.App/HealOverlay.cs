@@ -25,6 +25,7 @@ public sealed class HealOverlay : Control
     private int _outW = 1, _outH = 1;
     private double _size = 0.015, _feather = 0.5;
 
+    /// <summary>Що робить миша: малює мазок відновлення чи пересуває джерело латки.</summary>
     private enum Drag { None, Paint, Source }
     private Drag _drag;
     private List<MaskPoint>? _stroke;

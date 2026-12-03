@@ -9,6 +9,7 @@ namespace Lumos.Core;
 /// </summary>
 public static class MaskRaster
 {
+    /// <summary>Розкодована маска: значення 0…1 для кожного пікселя та її розмір.</summary>
     public sealed record Decoded(float[] Data, int Width, int Height);
 
     private const int MaxSide = 1024;

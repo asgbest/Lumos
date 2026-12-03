@@ -7,6 +7,7 @@ using Lumos.App.Updates;
 
 namespace Lumos.App;
 
+/// <summary>Застосунок Avalonia: тема й стилі, заставка з автооновленням під час запуску, потім головне вікно.</summary>
 public partial class App : Application
 {
     /// <summary>Скільки щонайменше видно вікно запуску — щоб встигли роздивитися заставку з анімованою діафрагмою.</summary>

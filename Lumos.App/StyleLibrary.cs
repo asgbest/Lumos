@@ -14,6 +14,7 @@ public static class StyleLibrary
     private static readonly string Folder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lumos", "Styles");
 
+    /// <summary>Збережений стиль і файл, з якого його прочитано.</summary>
     public sealed record Entry(Style Style, string FilePath);
 
     public static List<Entry> Load()

@@ -37,6 +37,7 @@ public sealed class EquatableList<T> : IReadOnlyList<T>, IEquatable<EquatableLis
     }
 }
 
+/// <summary>Вчить System.Text.Json зберігати й читати EquatableList будь-якого типу як звичайний JSON-масив.</summary>
 internal sealed class EquatableListConverterFactory : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert) =>
@@ -45,6 +46,7 @@ internal sealed class EquatableListConverterFactory : JsonConverterFactory
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options) =>
         (JsonConverter)Activator.CreateInstance(typeof(Converter<>).MakeGenericType(typeToConvert.GetGenericArguments()[0]))!;
 
+    /// <summary>Перетворювач для конкретного типу елементів: масив JSON ↔ EquatableList.</summary>
     private sealed class Converter<T> : JsonConverter<EquatableList<T>>
     {
         public override EquatableList<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>

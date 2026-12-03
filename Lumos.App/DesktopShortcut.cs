@@ -65,6 +65,7 @@ public static class DesktopShortcut
         }
     }
 
+    /// <summary>Вікно першого запуску з питанням, чи створити ярлик Lumos на робочому столі.</summary>
     private sealed class OfferDialog : Window
     {
         public OfferDialog()

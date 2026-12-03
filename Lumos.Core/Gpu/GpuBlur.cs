@@ -60,6 +60,7 @@ internal static class GpuBlur
     }
 }
 
+/// <summary>«Коробка» вздовж рядків для малого радіуса: кожен потік — один піксель, сам сумує своє вікно 2r+1 (край повторюється).</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct BoxWindowRows : IComputeShader
@@ -86,6 +87,7 @@ internal readonly partial struct BoxWindowRows : IComputeShader
     }
 }
 
+/// <summary>«Коробка» вздовж стовпців для малого радіуса: потік на піксель, середнє вікна 2r+1 по вертикалі.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct BoxWindowColumns : IComputeShader
@@ -114,6 +116,7 @@ internal readonly partial struct BoxWindowColumns : IComputeShader
     }
 }
 
+/// <summary>«Коробка» вздовж рядків для великого радіуса: потік на рядок, ковзна сума (додає піксель спереду, віднімає ззаду).</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.X)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct BoxRows : IComputeShader
@@ -145,6 +148,7 @@ internal readonly partial struct BoxRows : IComputeShader
     }
 }
 
+/// <summary>«Коробка» вздовж стовпців для великого радіуса: потік на стовпець, ковзна сума згори вниз.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.X)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct BoxColumns : IComputeShader
@@ -178,6 +182,7 @@ internal readonly partial struct BoxColumns : IComputeShader
     }
 }
 
+/// <summary>Точне ядро Гауса вздовж рядків для малих сигм (&lt; 2): ваги рахуються в самому шейдері.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct KernelRows : IComputeShader
@@ -207,6 +212,7 @@ internal readonly partial struct KernelRows : IComputeShader
     }
 }
 
+/// <summary>Точне ядро Гауса вздовж стовпців — друга половина розділеного розмиття після <see cref="KernelRows"/>.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct KernelColumns : IComputeShader

@@ -161,6 +161,7 @@ public static class AiModels
 /// </summary>
 public sealed record AiMaskType(MaskKind Kind, AiModel Model, int Channel, string Icon, string Name, string Find, string Missing, string Tip, bool Landscape);
 
+/// <summary>Перелік ШІ-масок (небо, об'єкт, ландшафт…): яка нейромережа й який її канал, значок, назва й підказки для інтерфейсу.</summary>
 public static class AiMaskTypes
 {
     public static readonly IReadOnlyList<AiMaskType> All =

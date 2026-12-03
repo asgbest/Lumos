@@ -121,6 +121,7 @@ internal sealed class GpuScratch(GraphicsDevice device, int pixels) : IDisposabl
     }
 }
 
+/// <summary>Розкладає RGB на яскравість Y і дві кольорові різниці (R−Y, B−Y), щоб шумозаглушення кольору не чіпало деталі яскравості.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct SplitChroma : IComputeShader
@@ -142,6 +143,7 @@ internal readonly partial struct SplitChroma : IComputeShader
     }
 }
 
+/// <summary>Збирає RGB назад із яскравості й розмитих кольорових різниць — зворотний крок до <see cref="SplitChroma"/>.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct MergeChroma : IComputeShader
@@ -164,6 +166,7 @@ internal readonly partial struct MergeChroma : IComputeShader
     }
 }
 
+/// <summary>Шумозаглушення яскравості, крок 1: корінь з яскравості (шум стає рівномірним) і заготовки для середнього та середнього квадрата.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct NoisePrepare : IComputeShader
@@ -185,6 +188,7 @@ internal readonly partial struct NoisePrepare : IComputeShader
     }
 }
 
+/// <summary>Шумозаглушення, крок 2 (керований фільтр): з локальної дисперсії рахує, наскільки згладжувати — рівні ділянки сильно, краї майже ні.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct NoiseCoefficients : IComputeShader
@@ -207,6 +211,7 @@ internal readonly partial struct NoiseCoefficients : IComputeShader
     }
 }
 
+/// <summary>Шумозаглушення, крок 3: нова яскравість a·p + b і перерахунок усіх трьох каналів пікселя в тій самій пропорції.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct NoiseApply : IComputeShader
@@ -230,6 +235,7 @@ internal readonly partial struct NoiseApply : IComputeShader
     }
 }
 
+/// <summary>«Темний канал» для прибирання серпанку: найменший з R, G, B — у серпанку він високий, у чистих ділянках близький до нуля.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct DarkChannel : IComputeShader
@@ -248,6 +254,7 @@ internal readonly partial struct DarkChannel : IComputeShader
     }
 }
 
+/// <summary>«Серпанок»: додатне значення віднімає білу пелену за розмитим темним каналом, від'ємне — додає м'який туман.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct DehazeApply : IComputeShader
@@ -280,6 +287,7 @@ internal readonly partial struct DehazeApply : IComputeShader
     }
 }
 
+/// <summary>Яскравість у логарифмі (у стопах, як сприймає око) для чіткості, текстури й різкості; обнуляє накопичувач поправок delta.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct LogLuma : IComputeShader
@@ -299,6 +307,7 @@ internal readonly partial struct LogLuma : IComputeShader
     }
 }
 
+/// <summary>«Чіткість»: підсилює різницю між пікселем і сильно розмитим оточенням, найбільше в середніх тонах.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct AddClarity : IComputeShader
@@ -320,6 +329,7 @@ internal readonly partial struct AddClarity : IComputeShader
     }
 }
 
+/// <summary>«Текстура»: підсилює дрібні деталі — різницю двох розмиттів різного радіуса (смугу середніх частот).</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct AddTexture : IComputeShader
@@ -339,6 +349,7 @@ internal readonly partial struct AddTexture : IComputeShader
     }
 }
 
+/// <summary>Сила краю (довжина градієнта) для маски різкості: де країв немає, різкість не підсилює шум.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct EdgeStrength : IComputeShader
@@ -360,6 +371,7 @@ internal readonly partial struct EdgeStrength : IComputeShader
     }
 }
 
+/// <summary>«Різкість» (нерізке маскування): додає деталь «піксель мінус розмиття», обмежує ореоли й пропускає лише краї за порогом маски.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct AddSharpen : IComputeShader
@@ -390,6 +402,7 @@ internal readonly partial struct AddSharpen : IComputeShader
     }
 }
 
+/// <summary>Застосовує накопичені поправки (чіткість, текстура, різкість): множить RGB пікселя на 2^delta, тож колір не зсувається.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct ApplyDelta : IComputeShader

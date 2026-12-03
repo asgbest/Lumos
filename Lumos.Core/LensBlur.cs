@@ -167,6 +167,7 @@ public static class LensBlur
         return ((cx + 0.5) / width, (cy + 0.5) / height);
     }
 
+    /// <summary>Карта глибини (закодована картинка для файлу правок), чи рахувала відеокарта і скільки мілісекунд.</summary>
     public sealed record DepthResult(string Raster, bool Gpu, long Milliseconds);
 
     /// <summary>

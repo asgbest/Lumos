@@ -240,6 +240,7 @@ internal static class GpuDeveloper
     }
 }
 
+/// <summary>Баланс білого: множить канали R, G, B кожного пікселя на свої коефіцієнти.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct WhiteBalance : IComputeShader

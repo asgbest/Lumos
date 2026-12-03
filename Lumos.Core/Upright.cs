@@ -16,6 +16,7 @@ public static class Upright
         public double Length => Math.Sqrt((X1 - X0) * (X1 - X0) + (Y1 - Y0) * (Y1 - Y0));
     }
 
+    /// <summary>Знайдена поправка перспективи: нахили по вертикалі й горизонталі, поворот і скільки ліній їх підтвердили.</summary>
     public sealed record Result(double Vertical, double Horizontal, double Rotate, int Verticals, int Horizontals);
 
     private const int AnalysisSide = 1200;

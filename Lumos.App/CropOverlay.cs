@@ -21,6 +21,7 @@ public sealed class CropOverlay : Control
     private static readonly IPen ThirdsPen = new Pen(new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)), 1);
     private static readonly IPen HandlePen = new Pen(Brushes.White, 3, lineCap: PenLineCap.Square);
 
+    /// <summary>Що зараз перетягують: усю рамку, кут чи сторону.</summary>
     private enum Mode { None, Move, Corner, Edge }
 
     private Mode _mode;

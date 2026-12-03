@@ -48,6 +48,7 @@ public sealed class SplashArt : Control
         if (_visual is not null) _visual.Size = new Vector(e.NewSize.Width, e.NewSize.Height);
     }
 
+    /// <summary>Малює анімацію заставки на кожному кадрі композитора, поки її не зупинять.</summary>
     private sealed class Handler(bool roundAll) : CompositionCustomVisualHandler
     {
         public static readonly object Start = new(), Stop = new();
@@ -91,6 +92,7 @@ public sealed class SplashArt : Control
         }
     }
 
+    /// <summary>Сам малюнок заставки (SkiaSharp): розміри полотна, ключові точки й функції малювання.</summary>
     private static class Art
     {
         public const float W = 860, H = 1000;

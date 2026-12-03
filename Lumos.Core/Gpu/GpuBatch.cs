@@ -72,6 +72,7 @@ internal sealed class GpuBatch : IDisposable
     }
 }
 
+/// <summary>Копіює одну площину (масив float) з буфера в буфер усередині пакета, не повертаючи дані на процесор.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.XY)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct CopyPlane : IComputeShader

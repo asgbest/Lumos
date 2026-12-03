@@ -40,6 +40,7 @@ public static class AiStylist
     public static string ApiKey(string? own) => string.IsNullOrWhiteSpace(own) ? GeminiKey.BuiltIn : own;
     public const int ImageSide = 1024;
 
+    /// <summary>Опис одного повзунка для Gemini: назва в JSON, допустимі межі й що він робить.</summary>
     private sealed record Param(string Name, double Min, double Max, string Help);
 
     // Числові повзунки: назва в JSON (як у DevelopSettings), межі, що означає.
@@ -91,6 +92,20 @@ public static class AiStylist
     /// <param name="pro">«✨ AI Pro»: варіанти втілюють план обробки (усі його локальні кроки — маски), а не 1–3 маски.</param>
     public static string SystemInstruction(IEnumerable<MaskKind> aiMaskKinds, int count, bool pro = false)
     {
+        var kinds = aiMaskKinds.ToList();
+        // Без ШІ-масок («✨ Без ШІ-масок» або моделей немає) — Gemini не чує ні про небо, ні про об'єкт: лише лінійні й радіальні.
+        string masksAdvice = kinds.Count > 0
+            ? """
+              - Local masks are the main tool for atmosphere: an adjustment of a concrete object (a car, a person, an animal, a house)
+                goes on a "subject" mask with that object's box — it follows the exact outline, so the object itself gets brighter,
+                warmer or crisper without a halo on the road or the sky around it. Radial masks are for light and air, not objects:
+                a glow where light falls, a pool of light around the subject, gently darker or calmer edges; linear and sky masks
+                for the sky and the ground.
+              """
+            : """
+              - Local masks are the main tool for atmosphere: radial masks for light and air (a glow where light falls, a pool of light
+                around the subject, gently darker or calmer edges), linear masks for the sky and the ground.
+              """;
         var sb = new StringBuilder();
         sb.AppendLine($$"""
             You are an award-winning photo editor and film colorist working inside Lumos, a Lightroom-like RAW editor.
@@ -116,11 +131,8 @@ public static class AiStylist
               make the image muddy and dark unless the photo is a night/low-key scene. Prefer correct exposure and white balance first.
             - Color: refine the photo's own palette with the HSL mixer and subtle color grading (typical grading saturation 5…20).
               Avoid heavy hue shifts of natural colors (greens, skin, sky) — at most ±20 hue unless the user asks for a stylized look.
-            - Local masks are the main tool for atmosphere: an adjustment of a concrete object (a car, a person, an animal, a house)
-              goes on a "subject" mask with that object's box — it follows the exact outline, so the object itself gets brighter,
-              warmer or crisper without a halo on the road or the sky around it. Radial masks are for light and air, not objects:
-              a glow where light falls, a pool of light around the subject, gently darker or calmer edges; linear and sky masks
-              for the sky and the ground. {{(pro ? "As many as the edit plan needs" : "1–3 per look")}}, believable; radial and linear masks soft (feather 60+).
+            {{masksAdvice.TrimEnd()}}
+              {{(pro ? "As many as the edit plan needs" : "1–3 per look")}}, believable; radial and linear masks soft (feather 60+).
             Respect the user's wishes if given — they override these defaults (including style, strength and black-and-white).
 
             """);
@@ -143,7 +155,7 @@ public static class AiStylist
                 L* 5–10, no milky fog unless it is the intent) and keep the sky's tone and clouds.
 
                 """);
-        AppendParameters(sb, aiMaskKinds, pro ? MaxMasksPro : MaxMasks - 1);
+        AppendParameters(sb, kinds, pro ? MaxMasksPro : MaxMasks - 1);
         sb.AppendLine("""
             Answer with JSON only, no markdown:
             {"looks": [{"name": "...", "intent": "...", "description": "...", "settings": {...}, "masks": [{"name": "...", "kind": "...", "invert": false,
@@ -154,9 +166,25 @@ public static class AiStylist
         return sb.ToString();
     }
 
+    /// <summary>Пояснення до ШІ-масок у описі параметрів (лише коли вони дозволені).</summary>
+    private const string AiKindsHelp = """
+          AI kinds are segmented automatically by Lumos (sky, subject = one object you point at, water, vegetation, mountains, architecture = buildings,
+          natural_ground = earth/sand/field, artificial_ground = roads/floors). Only use AI kinds that are actually present in the photo.
+        """;
+
+    /// <summary>Як вказати маску «об'єкт» (лише коли ШІ-маски дозволені).</summary>
+    private const string SubjectHelp = """
+          subject: ONE concrete object you point at — its rough bounding box as center (x1, y1) and half width/height
+          (radius_x, radius_y), e.g. a small car in the distance: x1 0.42, y1 0.54, radius_x 0.05, radius_y 0.025. Lumos outlines
+          exactly that object (not the whole box). Without radius_x/radius_y it takes the most prominent object of the frame.
+          Prefer "subject" over a radial whenever the adjustment is about the object itself.
+        """;
+
     /// <summary>Опис параметрів Lumos для моделі: порядок обробки, повзунки, криві, колеса, маски (спільне для фото й серії).</summary>
     internal static void AppendParameters(StringBuilder sb, IEnumerable<MaskKind> aiMaskKinds, int maxMasks = MaxMasks - 1)
     {
+        var kinds = aiMaskKinds.ToList();
+        bool ai = kinds.Count > 0; // без ШІ-масок Gemini не бачить ні їхніх назв, ні пояснень до них
         sb.AppendLine($$"""
             Every look is expressed ONLY with Lumos parameters below; Lumos applies them automatically.
             Processing order (linear light): white balance → exposure → spatial effects (texture, clarity, dehaze) → HSL mixer →
@@ -179,16 +207,12 @@ public static class AiStylist
               including endpoints (identity is [[0,0],[1,1]]). E.g. faded blacks: CurveMaster [[0,0.06],[0.25,0.24],[0.75,0.78],[1,1]].
 
             LOCAL MASKS ("masks" array, 0…{{maxMasks}} per look, only when they clearly help):
-            - "kind": one of "linear", "radial"{{string.Concat(aiMaskKinds.Select(k => $", \"{KindName(k)}\""))}}.
-              AI kinds are segmented automatically by Lumos (sky, subject = one object you point at, water, vegetation, mountains, architecture = buildings,
-              natural_ground = earth/sand/field, artificial_ground = roads/floors). Only use AI kinds that are actually present in the photo.
+            - "kind": one of "linear", "radial"{{string.Concat(kinds.Select(k => $", \"{KindName(k)}\""))}}.
+            {{(ai ? AiKindsHelp.TrimEnd() : "  Only these two kinds exist.")}}
             - Coordinates are fractions 0…1 of the attached image (x from left, y from top).
               linear: full effect at (x1, y1), fading to zero at (x2, y2) — e.g. graduated sky: x1 0.5, y1 0, x2 0.5, y2 0.45.
               radial: ellipse centered at (x1, y1), radius_x/radius_y as fractions of width/height, angle in degrees, feather 0…100.
-              subject: ONE concrete object you point at — its rough bounding box as center (x1, y1) and half width/height
-              (radius_x, radius_y), e.g. a small car in the distance: x1 0.42, y1 0.54, radius_x 0.05, radius_y 0.025. Lumos outlines
-              exactly that object (not the whole box). Without radius_x/radius_y it takes the most prominent object of the frame.
-              Prefer "subject" over a radial whenever the adjustment is about the object itself.
+            {{(ai ? SubjectHelp.TrimEnd() : "")}}
             - "invert": true to affect everything OUTSIDE the mask.
             - "adjustments": the SAME parameter names as global settings but RELATIVE to the global result
               (0 = no extra change; e.g. Exposure −0.4 darkens the masked area by 0.4 EV). Curves, HSL and grading are allowed too.

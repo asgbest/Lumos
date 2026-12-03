@@ -14,6 +14,7 @@ namespace Lumos.App;
 /// </summary>
 public sealed partial class HelpWindow : Window
 {
+    /// <summary>Розділ довідки: заголовок у списку ліворуч і рядки сторінки праворуч.</summary>
     private sealed record Topic(string Title, List<string> Lines);
 
     private readonly ListBox _topics = new() { Width = 230, Background = new SolidColorBrush(Color.Parse("#1F1F1F")) };

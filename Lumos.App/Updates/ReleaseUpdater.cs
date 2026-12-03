@@ -14,6 +14,7 @@ public sealed class ReleaseUpdater
 {
     public const string UpdatedArgument = "--updated";
 
+    /// <summary>Знайдена нова версія: її номер, id файлу в релізі GitHub і розмір для смуги завантаження.</summary>
     public sealed record Update(Version Version, long AssetId, long Size);
 
     private readonly string _tagPrefix;

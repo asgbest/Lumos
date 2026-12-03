@@ -53,6 +53,7 @@ public static class GpuContext
     }
 }
 
+/// <summary>Пробний шейдер під час запуску: подвоює числа в буфері — так перевіряємо, що відеокарта справді рахує правильно.</summary>
 [ThreadGroupSize(DefaultThreadGroupSizes.X)]
 [GeneratedComputeShaderDescriptor]
 internal readonly partial struct SelfTest : IComputeShader
