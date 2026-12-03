@@ -99,7 +99,7 @@ public partial class MainWindow : Window
         Closing += (_, _) =>
         {
             _aiPanel?.SaveUi();
-            _aiPanel?.Cancel();
+            DropAiPanels(cancelRunning: true);
         };
         // Закрили посеред експорту — дочекатися його, інакше JPEG так і не з'явиться.
         Closing += async (_, e) =>
@@ -348,7 +348,39 @@ public partial class MainWindow : Window
 
     private void OnAiClick(object? sender, RoutedEventArgs e) => ToggleAiPanel();
 
+    /// <summary>Панель, яку зараз видно (або видно востаннє) праворуч від фото.</summary>
     private AiStylePanel? _aiPanel;
+
+    /// <summary>
+    /// Панелі «✨ AI» за фото: поки Gemini думає над одним фото, можна перейти на інше, працювати з ним і навіть
+    /// запустити для нього свій запит — кожна панель живе, доки чекає на відповідь, а повернувся до фото — його панель на місці.
+    /// Вільні панелі інших фото не тримаємо: їхні варіанти й так на диску й відкриються знову.
+    /// </summary>
+    private readonly Dictionary<string, AiStylePanel> _aiPanels = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Прибрати панелі, що не чекають на Gemini (крім поточної); cancelRunning — обірвати й ті, що чекають.</summary>
+    private void DropAiPanels(bool cancelRunning, string? keep = null)
+    {
+        foreach (var (path, panel) in _aiPanels.ToList())
+        {
+            if (path.Equals(keep, StringComparison.OrdinalIgnoreCase)) continue;
+            if (panel.Busy && !cancelRunning) continue;
+            if (panel.Busy) panel.Cancel();
+            panel.SaveUi();
+            _aiPanels.Remove(path);
+        }
+    }
+
+    /// <summary>Gemini закінчив для фото, яке зараз не відкрите, — підказка в рядку вгорі.</summary>
+    private void OnAiFinished(AiStylePanel panel, string status)
+    {
+        if (panel.PhotoPath.Equals(_photoPath, StringComparison.OrdinalIgnoreCase)) return;
+        string name = Path.GetFileName(panel.PhotoPath);
+        ActionText.Text = status.StartsWith("⚠️")
+            ? $"✨ {name}: Gemini не впорався — {status.TrimStart('⚠', '️', ' ')}"
+            : $"✨ Варіанти Gemini для {name} готові — відкрий це фото й натисни «✨ AI»";
+        if (!panel.Busy && _aiPanel != panel) DropAiPanels(cancelRunning: false, keep: _photoPath);
+    }
 
     /// <summary>«✨ AI» (клавіша A): показати чи сховати панель варіантів праворуч від фото.</summary>
     private void ToggleAiPanel()
@@ -365,16 +397,17 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Панель для поточного фото: варіанти від Gemini; вибраний замінює правки фото (окремий крок історії).
-    /// Якщо панель іншого фото ще чекає на Gemini, вона лишається (запит не обривається), а кнопка «✨ AI» покаже нову, коли він завершиться.
+    /// Панель іншого фото, що ще чекає на Gemini, працює далі у фоні (див. <see cref="_aiPanels"/>).
     /// </summary>
     private void ShowAiPanel()
     {
         if (_photoPath is not { } path || _photo is not { } photo || _preview is not { } preview) return;
         if (_gridMode) SetGridMode(false);
         CommitEdits();
-        if (_aiPanel is null || (_aiPanel.PhotoPath != path && !_aiPanel.Busy))
+        _aiPanel?.SaveUi();
+        DropAiPanels(cancelRunning: false, keep: path);
+        if (!_aiPanels.TryGetValue(path, out var panel))
         {
-            _aiPanel?.SaveUi();
             var context = new AiStyleContext(photo, path, preview, _profile,
                 () => _photoPath == path ? _settings.Copy() : EditSidecar.Load(path), _ui, (settings, name) =>
                 {
@@ -390,17 +423,22 @@ public partial class MainWindow : Window
                     CommitEdits();
                     ActionText.Text = $"✨ Стиль «{name}» від Gemini застосовано (Ctrl+Z — скасувати)";
                 });
-            _aiPanel = new AiStylePanel(context);
-            _aiPanel.CloseRequested += HideAiPanel;
-            AiHost.Child = _aiPanel;
+            panel = new AiStylePanel(context);
+            panel.CloseRequested += HideAiPanel;
+            panel.Finished += OnAiFinished;
+            _aiPanels[path] = panel;
         }
+        _aiPanel = panel;
+        AiHost.Child = panel;
         AiHost.IsVisible = true;
     }
 
-    /// <summary>Відкрили інше фото, а панель «✨ AI» видно — вона переходить на нове (якщо не чекає на Gemini для попереднього).</summary>
+    /// <summary>
+    /// Відкрили інше фото, а панель «✨ AI» видно — показуємо панель нового фото; запит попереднього, якщо йде, не обривається.
+    /// </summary>
     private void FollowAiPanel()
     {
-        if (AiHost.IsVisible && _aiPanel is { Busy: false } panel && panel.PhotoPath != _photoPath) ShowAiPanel();
+        if (AiHost.IsVisible && _aiPanel is { } panel && !panel.PhotoPath.Equals(_photoPath, StringComparison.OrdinalIgnoreCase)) ShowAiPanel();
     }
 
     /// <summary>Скільки експортів іще йде — поки їх не закінчено, вікно не закривається (інакше файл не з'явиться).</summary>

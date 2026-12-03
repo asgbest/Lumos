@@ -382,6 +382,7 @@ public partial class MainWindow
         if (_zoomed) SetZoom(false, null);
         if (_gridMode) SetGridMode(false);
         HideAiPanel();
+        DropAiPanels(cancelRunning: true); // фото закриті — запити до Gemini для них уже нікуди
         _aiPanel = null;
         AiHost.Child = null;
 

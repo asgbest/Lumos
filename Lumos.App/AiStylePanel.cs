@@ -383,8 +383,12 @@ public sealed class AiStylePanel : UserControl
             _waiting.Stop();
             _suggest.IsEnabled = true;
             _suggestBasic.IsEnabled = true;
+            if (!cancel.IsCancellationRequested) Finished?.Invoke(this, _status.Text ?? "");
         }
     }
+
+    /// <summary>Запит завершився (варіанти готові або помилка) — головне вікно скаже про це, якщо зараз відкрите інше фото.</summary>
+    public event Action<AiStylePanel, string>? Finished;
 
     /// <summary>Нові варіанти — прев'ю й картки зверху (попередні лишаються нижче), і в історію фото.</summary>
     /// <param name="extra">Що додати до картки (для Pro — план і прибране).</param>
